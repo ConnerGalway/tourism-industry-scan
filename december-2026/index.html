@@ -694,12 +694,9 @@ button{font-family:inherit}
           <p class="cover-stats">40+ primary sources · 6 trends · 6 actions · ~13 min</p>
         </div>
         <div class="cover-video">
-          <div class="cover-video-head"><span class="cover-video-label">00 · The Briefing</span><span class="cover-video-meta">Coming soon</span></div>
+          <div class="cover-video-head"><span class="cover-video-label">00 · The Briefing</span></div>
           <div class="video-container">
-            <div class="video-placeholder">
-              <div class="video-placeholder-icon"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
-              <p class="video-placeholder-text">Video coming soon</p>
-            </div>
+            <iframe id="briefingVideo" src="https://player.vimeo.com/video/1255213030?autopause=0" frameborder="0" allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen title="Industry Scan - December 2026"></iframe>
           </div>
         </div>
       </div>
@@ -1483,6 +1480,7 @@ button{font-family:inherit}
   </div>
 </footer>
 
+<script src="https://player.vimeo.com/api/player.js"></script>
 <script>
 /* ============ THEME ============ */
 function toggleTheme(){
@@ -1597,8 +1595,7 @@ function saveChapterProgress(){
 }
 
 // Single entry point for progress, used by scroll today.
-// VIMEO HOOK: once the briefing video is embedded, drive the Briefing from playback
-// as well, e.g. player.on('timeupdate',function(d){setChapterProgress('briefing',d.percent*100);});
+// VIMEO HOOK: the briefing video also drives the Briefing tab's progress (see initBriefingVideo).
 // Because progress only goes up, scroll and playback can both feed it safely.
 function setChapterProgress(tab,pct){
   if(!(tab in chapterProgress))return;
@@ -1607,6 +1604,18 @@ function setChapterProgress(tab,pct){
   chapterProgress[tab]=pct;
   saveChapterProgress();
   renderChapterProgress();
+}
+
+// Briefing video playback fills the Briefing chapter. If Vimeo's player script
+// didn't load, the video still plays; only this link to progress is skipped.
+function initBriefingVideo(){
+  var frame=document.getElementById('briefingVideo');
+  if(!frame||!window.Vimeo||!window.Vimeo.Player)return;
+  try{
+    var player=new Vimeo.Player(frame);
+    player.on('timeupdate',function(d){setChapterProgress('briefing',d.percent*100);});
+    player.on('ended',function(){setChapterProgress('briefing',100);});
+  }catch(e){}
 }
 
 function renderChapterProgress(){
@@ -2557,6 +2566,7 @@ document.addEventListener('DOMContentLoaded',function(){
   updateNavState();
   // Chapter bar reading progress
   renderChapterProgress();
+  initBriefingVideo();
   window.addEventListener('scroll',onChapterScroll,{passive:true});
   window.addEventListener('resize',onChapterScroll);
   document.addEventListener('visibilitychange',updateChapterProgress);
